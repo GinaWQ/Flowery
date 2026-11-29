@@ -79,6 +79,22 @@ def delivery():
 def contacts():
     return render_template('contacts.html')
 
+import sqlite3
+
+from flask import jsonify
+
+from models import get_db
+
+
+@app.route('/health')
+def health():
+    """Перевірка працездатності для Docker health check."""
+    try:
+        get_db().execute('SELECT 1')
+        return jsonify({'status': 'healthy', 'shop': 'Flowery 🌷', 'database': 'connected'}), 200
+    except sqlite3.Error as err:
+        return jsonify({'status': 'unhealthy', 'error': str(err)}), 500
+
 @app.route('/api-demo')
 def api_demo():
     """Демонстраційна сторінка: клієнт до REST API."""
