@@ -1,4 +1,4 @@
-"""API товарів: CRUD (GET, POST, PUT, PATCH, DELETE). Файл учасника B."""
+﻿"""API товарів: CRUD (GET, POST, PUT, PATCH, DELETE). Файл учасника B."""
 import sqlite3
 
 from flask import Blueprint, jsonify, request
@@ -11,7 +11,7 @@ api_products_bp = Blueprint('api_products', __name__, url_prefix='/api/v1')
 PRODUCT_COLUMNS = 'id, name, category, price, emoji, description, stock, is_active'
 
 
-def _validate(data, partial=False):
+def validate_product(data, partial=False):
     if not isinstance(data, dict):
         return None, ['Тіло запиту має бути JSON-обʼєктом']
 
@@ -144,7 +144,7 @@ def create_product():
       409:
         description: Товар із такою назвою вже існує
     """
-    clean, errors = _validate(request.get_json(silent=True))
+    clean, errors = validate_product(request.get_json(silent=True))
     if errors:
         return json_error('; '.join(errors), 400)
 
@@ -200,7 +200,7 @@ def replace_product(pid):
     if _get_product(pid) is None:
         return json_error('Товар не знайдено', 404)
 
-    clean, errors = _validate(request.get_json(silent=True))
+    clean, errors = validate_product(request.get_json(silent=True))
     if errors:
         return json_error('; '.join(errors), 400)
 
@@ -247,7 +247,7 @@ def update_product(pid):
     if _get_product(pid) is None:
         return json_error('Товар не знайдено', 404)
 
-    clean, errors = _validate(request.get_json(silent=True), partial=True)
+    clean, errors = validate_product(request.get_json(silent=True), partial=True)
     if errors:
         return json_error('; '.join(errors), 400)
     if not clean:
