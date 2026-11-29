@@ -1,4 +1,4 @@
-"""API товарів: CRUD (GET, POST, PUT, PATCH, DELETE). Файл учасника B."""
+﻿"""API товарів: CRUD (GET, POST, PUT, PATCH, DELETE). Файл учасника B."""
 import sqlite3
 
 from flask import Blueprint, jsonify, request
@@ -8,10 +8,10 @@ from routes.api_core import json_error
 
 api_products_bp = Blueprint('api_products', __name__, url_prefix='/api/v1')
 
-PRODUCT_COLUMNS = 'id, name, category, price, emoji, description, stock, is_active'
+PRODUCT_COLUMNS = 'id, name, category, description, emoji, price, is_active, created_at'
 
 
-def _validate(data, partial=False):
+def validate_product(data, partial=False):
     if not isinstance(data, dict):
         return None, ['Тіло запиту має бути JSON-обʼєктом']
 
@@ -32,17 +32,10 @@ def _validate(data, partial=False):
 
     if 'price' in data:
         price = data['price']
-        if not isinstance(price, int) or isinstance(price, bool) or price <= 0:
-            errors.append('price: ціле число більше 0')
+        if not isinstance(price, (int, float)) or isinstance(price, bool) or price <= 0:
+            errors.append('price: число більше 0')
         else:
             clean['price'] = price
-
-    if 'stock' in data:
-        stock = data['stock']
-        if not isinstance(stock, int) or isinstance(stock, bool) or stock < 0:
-            errors.append('stock: ціле число не менше 0')
-        else:
-            clean['stock'] = stock
 
     if 'emoji' in data:
         if not isinstance(data['emoji'], str) or not data['emoji'].strip():
@@ -51,7 +44,9 @@ def _validate(data, partial=False):
             clean['emoji'] = data['emoji'].strip()
 
     if 'description' in data:
-        if data['description'] is not None and not isinstance(data['description'], str):
+        if data['description'] is None:
+            clean['description'] = ''
+        elif not isinstance(data['description'], str):
             errors.append('description: рядок або null')
         else:
             clean['description'] = data['description']
@@ -68,19 +63,7 @@ def _get_product(pid):
 
 @api_products_bp.route('/products', methods=['GET'])
 def list_products():
-    """Список активних товарів.
-    ---
-    tags: [Товари]
-    parameters:
-      - name: category
-        in: query
-        type: string
-        required: false
-        description: Фільтр за категорією, наприклад Букети
-    responses:
-      200:
-        description: Список товарів
-    """
+    """Список активних товарів."""
     category = request.args.get('category')
     db = get_db()
     if category:
@@ -97,20 +80,7 @@ def list_products():
 
 @api_products_bp.route('/products/<int:pid>', methods=['GET'])
 def get_product(pid):
-    """Один товар за ID.
-    ---
-    tags: [Товари]
-    parameters:
-      - name: pid
-        in: path
-        type: integer
-        required: true
-    responses:
-      200:
-        description: Дані товару
-      404:
-        description: Товар не знайдено
-    """
+    """Один товар за ID."""
     product = _get_product(pid)
     if product is None or not product['is_active']:
         return json_error('Товар не знайдено', 404)
@@ -119,42 +89,18 @@ def get_product(pid):
 
 @api_products_bp.route('/products', methods=['POST'])
 def create_product():
-    """Створити товар.
-    ---
-    tags: [Товари]
-    parameters:
-      - name: body
-        in: body
-        required: true
-        schema:
-          type: object
-          required: [name, category, price]
-          properties:
-            name: {type: string, example: Білі піони}
-            category: {type: string, example: Букети}
-            price: {type: integer, example: 890}
-            emoji: {type: string, example: "🌸"}
-            description: {type: string, example: Двадцять білих піонів у крафтовому пакуванні}
-            stock: {type: integer, example: 6}
-    responses:
-      201:
-        description: Товар створено (у заголовку Location - адреса нового ресурсу)
-      400:
-        description: Помилка валідації
-      409:
-        description: Товар із такою назвою вже існує
-    """
-    clean, errors = _validate(request.get_json(silent=True))
+    """Створити товар."""
+    clean, errors = validate_product(request.get_json(silent=True))
     if errors:
         return json_error('; '.join(errors), 400)
 
     db = get_db()
     try:
         cur = db.execute(
-            'INSERT INTO products (name, category, price, emoji, description, stock) '
-            'VALUES (?, ?, ?, ?, ?, ?)',
-            (clean['name'], clean['category'], clean['price'],
-             clean.get('emoji', '💐'), clean.get('description'), clean.get('stock', 10)),
+            'INSERT INTO products (name, category, description, emoji, price) '
+            'VALUES (?, ?, ?, ?, ?)',
+            (clean['name'], clean['category'], clean.get('description', ''),
+             clean.get('emoji', '💐'), clean['price']),
         )
         db.commit()
     except sqlite3.IntegrityError:
@@ -166,51 +112,21 @@ def create_product():
 
 @api_products_bp.route('/products/<int:pid>', methods=['PUT'])
 def replace_product(pid):
-    """Повністю замінити товар (усі обовʼязкові поля).
-    ---
-    tags: [Товари]
-    parameters:
-      - name: pid
-        in: path
-        type: integer
-        required: true
-      - name: body
-        in: body
-        required: true
-        schema:
-          type: object
-          required: [name, category, price]
-          properties:
-            name: {type: string}
-            category: {type: string}
-            price: {type: integer}
-            emoji: {type: string}
-            description: {type: string}
-            stock: {type: integer}
-    responses:
-      200:
-        description: Оновлений товар
-      400:
-        description: Помилка валідації
-      404:
-        description: Товар не знайдено
-      409:
-        description: Назва вже зайнята
-    """
+    """Повністю замінити товар."""
     if _get_product(pid) is None:
         return json_error('Товар не знайдено', 404)
 
-    clean, errors = _validate(request.get_json(silent=True))
+    clean, errors = validate_product(request.get_json(silent=True))
     if errors:
         return json_error('; '.join(errors), 400)
 
     db = get_db()
     try:
         db.execute(
-            'UPDATE products SET name=?, category=?, price=?, emoji=?, description=?, stock=? '
+            'UPDATE products SET name=?, category=?, description=?, emoji=?, price=? '
             'WHERE id=?',
-            (clean['name'], clean['category'], clean['price'],
-             clean.get('emoji', '💐'), clean.get('description'), clean.get('stock', 10), pid),
+            (clean['name'], clean['category'], clean.get('description', ''),
+             clean.get('emoji', '💐'), clean['price'], pid),
         )
         db.commit()
     except sqlite3.IntegrityError:
@@ -220,34 +136,11 @@ def replace_product(pid):
 
 @api_products_bp.route('/products/<int:pid>', methods=['PATCH'])
 def update_product(pid):
-    """Частково змінити товар (наприклад, лише ціну або залишок).
-    ---
-    tags: [Товари]
-    parameters:
-      - name: pid
-        in: path
-        type: integer
-        required: true
-      - name: body
-        in: body
-        required: true
-        schema:
-          type: object
-          properties:
-            price: {type: integer, example: 750}
-            stock: {type: integer, example: 12}
-    responses:
-      200:
-        description: Оновлений товар
-      400:
-        description: Помилка валідації або порожнє тіло
-      404:
-        description: Товар не знайдено
-    """
+    """Частково змінити товар."""
     if _get_product(pid) is None:
         return json_error('Товар не знайдено', 404)
 
-    clean, errors = _validate(request.get_json(silent=True), partial=True)
+    clean, errors = validate_product(request.get_json(silent=True), partial=True)
     if errors:
         return json_error('; '.join(errors), 400)
     if not clean:
@@ -265,20 +158,7 @@ def update_product(pid):
 
 @api_products_bp.route('/products/<int:pid>', methods=['DELETE'])
 def delete_product(pid):
-    """Видалити товар.
-    ---
-    tags: [Товари]
-    parameters:
-      - name: pid
-        in: path
-        type: integer
-        required: true
-    responses:
-      204:
-        description: Товар видалено
-      404:
-        description: Товар не знайдено
-    """
+    """Видалити товар."""
     db = get_db()
     cur = db.execute('DELETE FROM products WHERE id = ?', (pid,))
     db.commit()
