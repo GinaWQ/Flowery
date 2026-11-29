@@ -22,7 +22,10 @@ from routes.search import search_bp
 from routes.shop import get_popular, shop_bp
 
 app = Flask(__name__)
-app.config['DATABASE'] = os.path.join(app.root_path, 'db.sqlite')
+
+# Шлях до бази: у контейнері береться з DATABASE_PATH, локально — з db.sqlite поруч із app.py
+app.config['DATABASE'] = os.environ.get(
+    'DATABASE_PATH', os.path.join(app.root_path, 'db.sqlite'))
 app.config['SECRET_KEY'] = os.environ.get('FLOWERY_SECRET', 'dev-secret-change-me')
 app.config['ADMIN_PASSWORD'] = os.environ.get('FLOWERY_ADMIN_PASSWORD', 'admin123')
 
@@ -76,6 +79,22 @@ def delivery():
 def contacts():
     return render_template('contacts.html')
 
+import sqlite3
+
+from flask import jsonify
+
+from models import get_db
+
+
+@app.route('/health')
+def health():
+    """Перевірка працездатності для Docker health check."""
+    try:
+        get_db().execute('SELECT 1')
+        return jsonify({'status': 'healthy', 'shop': 'Flowery 🌷', 'database': 'connected'}), 200
+    except sqlite3.Error as err:
+        return jsonify({'status': 'unhealthy', 'error': str(err)}), 500
+
 @app.route('/api-demo')
 def api_demo():
     """Демонстраційна сторінка: клієнт до REST API."""
@@ -83,6 +102,10 @@ def api_demo():
 
 
 if __name__ == '__main__':
+    # Папка для бази має існувати (у контейнері це /app/data)
+    os.makedirs(os.path.dirname(app.config['DATABASE']), exist_ok=True)
     with app.app_context():
         init_db()
-    app.run(debug=True)
+    # 0.0.0.0 — приймати з'єднання ззовні контейнера; debug лише за FLASK_DEBUG=1
+    app.run(host='0.0.0.0', port=5000,
+            debug=os.environ.get('FLASK_DEBUG') == '1')

@@ -17,3 +17,7 @@ db.sqlite
 .pytest_cache/
 .coverage
 htmlcov/
+# Docker: секрети і локальні дані
+.env
+data/
+backups/
