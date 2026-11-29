@@ -41,7 +41,22 @@ pytest --cov=app --cov=models --cov=routes --cov-report=term-missing
 | test_delete_with_key_returns_204_then_404 | DELETE двічі | 204, потім 404 |
 
 ## Учасник B: товари
-<!-- Заповнює B -->
+| Тест | Що перевіряє | Очікуваний результат |
+|---|---|---|
+| test_valid_bouquet_has_no_errors | Коректний букет | Немає помилок |
+| test_missing_required_fields_are_reported | Порожній словник | Помилка про відсутні поля |
+| test_none_body_is_error | None замість тіла запиту | Помилка про JSON-обʼєкт |
+| test_zero_price_is_error | Ціна 0 (межа) | Помилка |
+| test_boolean_is_not_a_price | True замість ціни | Помилка |
+| test_invalid_names_are_errors (параметр) | Порожнє, пробіли, число | Помилка |
+| test_valid_prices_pass (параметр) | 1, 890, 10⁹ | Без помилок |
+| test_list_products_contains_seeded_bouquet | GET /api/v1/products | 200, є «Червона класика» |
+| test_create_product_returns_201_and_location | POST букета | 201, заголовок Location |
+| test_create_product_with_empty_name_returns_400 | POST без назви | 400 |
+| test_duplicate_name_returns_409 | POST з існуючою назвою | 409 |
+| test_patch_changes_only_price | PATCH ціни | 200, нова ціна |
+| test_delete_then_get_returns_404 | DELETE, потім GET | 204, потім 404 |
+| test_unknown_product_returns_404 | GET неіснуючого | 404 |
 
 
 ## Учасник C: клієнти і промокоди
