@@ -1,0 +1,41 @@
+# Службові файли Git і Python
+.git
+.gitignore
+.gitattributes
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+htmlcov
+.venv
+venv
+
+# Секрети і локальні дані: НЕ потрапляють в образ
+.env
+.env.*
+!.env.example
+db.sqlite
+*.sqlite3
+data/
+backups/
+
+# Тести, документація, редактори
+tests/
+pytest.ini
+TESTING.md
+docs/
+postman/
+lab-reports/
+.github
+.vscode
+.idea
+*.log
+.DS_Store
+
+# Дубль проєкту і файли конфігурації Docker
+Flowery-main/
+Dockerfile
+.dockerignore
+compose*.yaml
+nginx.conf
+scripts/
