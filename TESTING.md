@@ -43,8 +43,39 @@ pytest --cov=app --cov=models --cov=routes --cov-report=term-missing
 ## Учасник B: товари
 <!-- Заповнює B -->
 
+
 ## Учасник C: клієнти і промокоди
-<!-- Заповнює C -->
+
+### Unit-тести
+
+| Тест | Що перевіряє | Очікуваний результат |
+|---|---|---|
+| test_normalize_phone | Очищення номера телефону від зайвих символів | Тільки цифри |
+| test_promo_discount_calculates_amount | Розрахунок знижки 10% від 1000 грн | 100 грн |
+| test_promo_discount_without_promo | Розрахунок без промокоду | 0 грн |
+| test_validate_promo_valid | Перевірка правильного промокоду | Дані валідні |
+| test_validate_promo_invalid_discount | Перевірка знижки понад 100% | Помилка валідації |
+
+### Integration-тести клієнтів
+
+| Тест | Запит | Очікуваний результат |
+|---|---|---|
+| test_get_customers | GET /api/v1/customers | 200, список клієнтів |
+| test_create_customer | POST /api/v1/customers | 201, клієнта створено |
+| test_create_customer_duplicate_phone | POST з повторним телефоном | 409 |
+| test_create_customer_invalid_data | POST з некоректними даними | 400 |
+| test_get_nonexistent_customer | GET /api/v1/customers/9999 | 404 |
+
+### Integration-тести промокодів
+
+| Тест | Запит | Очікуваний результат |
+|---|---|---|
+| test_validate_promo_success | POST /api/v1/promo/validate | 200, знижка 100 грн, сума 900 грн |
+| test_validate_promo_lowercase_code | POST з кодом flower10 | 200 |
+| test_validate_unknown_promo | POST з невідомим кодом | 404 |
+| test_validate_promo_without_subtotal | POST без суми замовлення | 400 |
+| test_validate_promo_negative_subtotal | POST з від'ємною сумою | 400 |
+
 
 ## Результати
 <!-- Скріншоти і покриття: A -->
