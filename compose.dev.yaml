@@ -1,0 +1,9 @@
+# Режим розробки: накладається поверх compose.yaml
+# Запуск: docker compose -f compose.yaml -f compose.dev.yaml up --build
+services:
+  web:
+    environment:
+      - FLASK_DEBUG=1
+    volumes:
+      - .:/app
+      - sqlite_data:/app/data
