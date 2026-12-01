@@ -9,6 +9,7 @@
         Клієнти магазину
     </h1>
 
+    <!-- Пошук клієнтів -->
     <form method="GET" class="mb-6 flex gap-2">
         <input
             type="text"
@@ -25,6 +26,7 @@
         </button>
     </form>
 
+    <!-- Додавання клієнта -->
     <div class="bg-white rounded-xl shadow p-5 mb-8">
         <h2 class="text-lg font-semibold mb-4">
             Додати клієнта
@@ -61,6 +63,7 @@
         </form>
     </div>
 
+    <!-- Таблиця клієнтів -->
     <div class="bg-white rounded-xl shadow overflow-x-auto">
         <table class="w-full text-left">
             <thead class="bg-gray-100">
@@ -100,6 +103,31 @@
                 {% endfor %}
             </tbody>
         </table>
+
+        <!-- Пагінація -->
+        {% if total_pages > 1 %}
+        <div class="flex justify-center items-center gap-3 mt-6 mb-8">
+
+            {% if page > 1 %}
+            <a href="{{ url_for('customers.customers_list', page=page-1, q=query) }}"
+               class="px-4 py-2 border rounded-lg hover:bg-gray-100">
+                Попередня
+            </a>
+            {% endif %}
+
+            <span class="text-gray-600">
+                Сторінка {{ page }} з {{ total_pages }}
+            </span>
+
+            {% if page < total_pages %}
+            <a href="{{ url_for('customers.customers_list', page=page+1, q=query) }}"
+               class="px-4 py-2 border rounded-lg hover:bg-gray-100">
+                Наступна
+            </a>
+            {% endif %}
+
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
