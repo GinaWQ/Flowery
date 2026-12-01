@@ -20,6 +20,8 @@ from routes.feedback import feedback_bp
 from routes.promo import promo_bp
 from routes.search import search_bp
 from routes.shop import get_popular, shop_bp
+from routes.stats import stats_bp
+
 
 app = Flask(__name__)
 
@@ -43,7 +45,7 @@ swagger = Swagger(app, template={
 for bp in (admin_bp, admin_shop_bp, feedback_bp, search_bp, shop_bp,
            customers_bp, promo_bp,
            api_bp, api_products_bp, api_orders_bp, api_customers_bp,
-           api_promo_bp, api_feedback_bp, api_v2_bp):
+           api_promo_bp, api_feedback_bp, api_v2_bp, stats_bp):
     app.register_blueprint(bp)
 
 
@@ -101,11 +103,13 @@ def api_demo():
     return render_template('api-demo.html')
 
 
+# Папка для бази і таблиці створюються при імпорті модуля.
+# Так працює і python app.py, і WSGI-сервер на хостингу.
+os.makedirs(os.path.dirname(app.config['DATABASE']), exist_ok=True)
+with app.app_context():
+    init_db()
+
 if __name__ == '__main__':
-    # Папка для бази має існувати (у контейнері це /app/data)
-    os.makedirs(os.path.dirname(app.config['DATABASE']), exist_ok=True)
-    with app.app_context():
-        init_db()
-    # 0.0.0.0 — приймати з'єднання ззовні контейнера; debug лише за FLASK_DEBUG=1
+    # Debug вимкнений за замовчуванням; вмикається лише FLASK_DEBUG=1
     app.run(host='0.0.0.0', port=5000,
             debug=os.environ.get('FLASK_DEBUG') == '1')
