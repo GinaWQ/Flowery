@@ -4,8 +4,13 @@
 <h1 class="text-3xl font-bold text-brand">Пошук квітів</h1>
 
 <form method="get" class="mt-6 grid gap-3 sm:grid-cols-4">
-    <input name="q" value="{{ q }}" placeholder="Назва або опис"
-           class="border rounded-lg px-3 py-2 sm:col-span-2">
+   <div class="relative sm:col-span-2">
+  <input id="q" name="q" value="{{ q }}" autocomplete="off"
+         placeholder="Назва букета" aria-label="Назва букета" aria-controls="suggest"
+         class="w-full border rounded-lg px-3 py-2">
+  <ul id="suggest" role="listbox"
+      class="absolute left-0 right-0 bg-white border rounded-lg shadow-lg mt-1 hidden z-10"></ul>
+</div>
     <select name="category" class="border rounded-lg px-3 py-2">
         <option value="">Усі категорії</option>
         {% for c in categories %}
@@ -39,4 +44,5 @@
     {% endif %}
     {% endfor %}
 </div>
+<script src="{{ url_for('static', filename='js/search-suggest.js') }}"></script>
 {% endblock %}

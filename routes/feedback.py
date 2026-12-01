@@ -42,5 +42,9 @@ def leave_feedback():
         'SELECT name, rating, message, created_at FROM feedback '
         'WHERE is_published = 1 ORDER BY id DESC LIMIT 20'
     ).fetchall()
+    stats = get_db().execute(
+    'SELECT ROUND(AVG(rating), 1) AS avg_rating, COUNT(*) AS total '
+    'FROM feedback WHERE is_published = 1'
+).fetchone()
     return render_template('feedback.html', errors=errors, values=values,
-                           reviews=reviews, sent=request.args.get('sent'))
+                           reviews=reviews, stats=stats, sent=request.args.get('sent'))
