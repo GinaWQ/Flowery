@@ -6,6 +6,14 @@ from models import get_db
 MAX_QUANTITY = 99
 shop_bp = Blueprint('shop', __name__)
 
+# Білий список сортування: у SQL потрапляє лише перевірене значення зі словника
+SORT_OPTIONS = {
+    'name': 'name ASC',
+    'price_asc': 'price ASC',
+    'price_desc': 'price DESC',
+    'newest': 'id DESC',
+}
+
 
 def get_popular(limit=3):
     """Повертає активні товари для головної сторінки."""
@@ -19,11 +27,38 @@ def get_popular(limit=3):
 
 @shop_bp.route('/catalog')
 def catalog():
-    products = get_db().execute(
+    category = request.args.get('category', '').strip()
+    sort = request.args.get('sort', 'name')
+    order_by = SORT_OPTIONS.get(sort, SORT_OPTIONS['name'])
+
+    db = get_db()
+    sql = (
         'SELECT id, name, category, description, emoji, price '
-        'FROM products WHERE is_active = 1 ORDER BY category, name'
-    ).fetchall()
-    return render_template('catalog.html', products=products)
+        'FROM products WHERE is_active = 1'
+    )
+    params = []
+    if category:
+        sql += ' AND category = ?'
+        params.append(category)
+    sql += f' ORDER BY {order_by}'
+    products = db.execute(sql, params).fetchall()
+
+    categories = [
+        r['category']
+        for r in db.execute(
+            'SELECT DISTINCT category FROM products '
+            'WHERE is_active = 1 AND category IS NOT NULL AND category != "" '
+            'ORDER BY category'
+        ).fetchall()
+    ]
+
+    return render_template(
+        'catalog.html',
+        products=products,
+        categories=categories,
+        current=category,
+        sort=sort,
+    )
 
 
 def _cart_lines():
@@ -131,15 +166,17 @@ def checkout():
     if not cart_items:
         return redirect(url_for('shop.cart', empty=1))
 
-    values = {'name': '', 'phone': '', 'email': '', 'address': ''}
+    values = {'name': '', 'phone': '', 'email': '', 'address': '', 'note': ''}
     errors = []
 
     if request.method == 'POST':
+        note_text = request.form.get('note', '').strip()[:300]
         values = {
             'name': request.form.get('name', '').strip(),
             'phone': request.form.get('phone', '').strip(),
             'email': request.form.get('email', '').strip(),
             'address': request.form.get('address', '').strip(),
+            'note': note_text,
         }
 
         if len(values['name']) < 2 or len(values['name']) > 100:
@@ -171,13 +208,14 @@ def checkout():
                     for product, quantity in current_items),
                 2,
             )
+            note_value = values['note'] or None
             with db:
                 cursor = db.execute(
                     'INSERT INTO orders '
-                    '(customer_name, phone, email, delivery_address, total) '
-                    'VALUES (?, ?, ?, ?, ?)',
+                    '(customer_name, phone, email, delivery_address, total, note) '
+                    'VALUES (?, ?, ?, ?, ?, ?)',
                     (values['name'], values['phone'], values['email'] or None,
-                     values['address'], order_total),
+                     values['address'], order_total, note_value),
                 )
                 order_id = cursor.lastrowid
                 db.executemany(

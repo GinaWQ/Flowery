@@ -141,3 +141,59 @@ class ShopTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+    def test_catalog_sorting_and_checkout_note_and_csv_export(self):
+        resp_asc = self.client.get('/catalog?sort=price_asc')
+        self.assertEqual(resp_asc.status_code, 200)
+        html_asc = resp_asc.get_data(as_text=True)
+        self.assertLess(
+            html_asc.index('???????? ???????'),
+            html_asc.index('??????? ???????'),
+        )
+
+        resp_desc = self.client.get('/catalog?sort=price_desc')
+        self.assertEqual(resp_desc.status_code, 200)
+        html_desc = resp_desc.get_data(as_text=True)
+        self.assertLess(
+            html_desc.index('??????? ???????'),
+            html_desc.index('???????? ???????'),
+        )
+
+        with app.app_context():
+            product = get_db().execute(
+                'SELECT id FROM products WHERE is_active = 1 ORDER BY id LIMIT 1'
+            ).fetchone()
+
+        self.client.post(f"/cart/add/{product['id']}", data={'quantity': '1'})
+        checkout_resp = self.client.post(
+            '/checkout',
+            data={
+                'name': '????? ????????',
+                'phone': '+380501234567',
+                'email': 'olena@example.com',
+                'address': '?. ????, ???. ????????, 10',
+                'note': '=?????? ???????? ? ???????????',
+            },
+        )
+        self.assertEqual(checkout_resp.status_code, 200)
+
+        with app.app_context():
+            order = get_db().execute(
+                'SELECT id, note FROM orders ORDER BY id DESC LIMIT 1'
+            ).fetchone()
+            self.assertEqual(order['note'], '=?????? ???????? ? ???????????')
+
+        self.client.post(
+            '/admin/login',
+            data={'password': 'test-only-password'},
+        )
+        detail_resp = self.client.get(f"/admin/orders/{order['id']}")
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertIn('=?????? ???????? ? ???????????', detail_resp.get_data(as_text=True))
+
+        csv_resp = self.client.get('/admin/orders/export.csv')
+        self.assertEqual(csv_resp.status_code, 200)
+        self.assertIn('text/csv', csv_resp.headers.get('Content-Type', ''))
+        csv_text = csv_resp.get_data().decode('utf-8-sig')
+        self.assertIn('????? ????????', csv_text)
+        self.assertIn("'=?????? ???????? ? ???????????", csv_text)

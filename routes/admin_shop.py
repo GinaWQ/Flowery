@@ -1,8 +1,10 @@
 """Адмін-керування товарами та замовленнями."""
+import csv
+import io
 import math
 import sqlite3
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
 from auth import admin_required
 from models import get_db
@@ -212,3 +214,57 @@ def order_update_status(order_id):
         abort(404)
     db.commit()
     return redirect(url_for('admin_shop.order_detail', order_id=order_id))
+
+def _csv_safe(value):
+    if value is None:
+        return ''
+    s = str(value)
+    if s and s[0] in ('=', '+', '-', '@', '\t', '\r', '\n'):
+        return "'" + s
+    return s
+
+
+@admin_shop_bp.route('/orders/export.csv')
+@admin_required
+def orders_export_csv():
+    rows = get_db().execute(
+        'SELECT id, customer_name, phone, email, delivery_address, status, total, note, created_at '
+        'FROM orders ORDER BY id DESC'
+    ).fetchall()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        'id',
+        'customer_name',
+        'phone',
+        'email',
+        'delivery_address',
+        'status',
+        'status_label',
+        'total',
+        'note',
+        'created_at',
+    ])
+    for row in rows:
+        status = row['status']
+        writer.writerow([
+            row['id'],
+            _csv_safe(row['customer_name']),
+            _csv_safe(row['phone']),
+            _csv_safe(row['email'] or ''),
+            _csv_safe(row['delivery_address']),
+            _csv_safe(status),
+            _csv_safe(STATUS_LABELS.get(status, status)),
+            row['total'],
+            _csv_safe(row['note'] or ''),
+            _csv_safe(row['created_at']),
+        ])
+
+    csv_bytes = buf.getvalue().encode('utf-8-sig')
+    return Response(
+        csv_bytes,
+        mimetype='text/csv; charset=utf-8',
+        headers={'Content-Disposition': 'attachment; filename="orders.csv"'},
+    )
+

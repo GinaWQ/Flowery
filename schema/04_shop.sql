@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS orders (
                              )),
     total            REAL    NOT NULL DEFAULT 0 CHECK (total >= 0),
     created_at       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    updated_at       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    note TEXT
 );
 
 -- Зв’язувальна таблиця реалізує зв’язок багато-до-багатьох

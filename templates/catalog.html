@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Каталог{% endblock %}
 
 {% block content %}
@@ -7,15 +7,40 @@
 </h1>
 <p class="mt-2 text-gray-600">Оберіть квіти для особливої нагоди або просто так.</p>
 
-<div class="mt-4 flex flex-wrap gap-3 text-sm">
-    <a href="{{ url_for('search.search') }}"
-       class="rounded-full border border-brand px-4 py-2 text-brand hover:bg-white">
-        Пошук і фільтри
-    </a>
-    <a href="{{ url_for('shop.cart') }}"
-       class="rounded-full bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">
-        Кошик
-    </a>
+<div class="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm">
+    <div class="flex flex-wrap gap-3">
+        <a href="{{ url_for('search.search') }}"
+           class="rounded-full border border-brand px-4 py-2 text-brand hover:bg-white">
+            Пошук і фільтри
+        </a>
+        <a href="{{ url_for('shop.cart') }}"
+           class="rounded-full bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">
+            Кошик
+        </a>
+    </div>
+
+    <form method="get" action="{{ url_for('shop.catalog') }}" class="flex items-center gap-2">
+        {% if current_category is defined and current_category %}
+        <input type="hidden" name="category" value="{{ current_category }}">
+        {% elif category is defined and category %}
+        <input type="hidden" name="category" value="{{ category }}">
+        {% endif %}
+        <label for="sort" class="text-gray-600">Сортувати:</label>
+        <select id="sort" name="sort" onchange="this.form.submit()"
+                class="rounded-full border bg-white px-3 py-2 text-brand-dark">
+            {% set active_sort = current_sort if current_sort is defined else (sort if sort is defined else '') %}
+            <option value="" {% if not active_sort %}selected{% endif %}>За замовчуванням</option>
+            <option value="price_asc" {% if active_sort == 'price_asc' %}selected{% endif %}>Ціна: від дешевших</option>
+            <option value="price_desc" {% if active_sort == 'price_desc' %}selected{% endif %}>Ціна: від дорожчих</option>
+            <option value="name_asc" {% if active_sort == 'name_asc' %}selected{% endif %}>Назва: А–Я</option>
+        </select>
+        <noscript>
+            <button type="submit"
+                    class="rounded-full border border-brand px-3 py-1.5 text-brand hover:bg-white">
+                Застосувати
+            </button>
+        </noscript>
+    </form>
 </div>
 
 <p class="mt-4 text-sm text-gray-600">У каталозі: {{ products|length }} позицій</p>
