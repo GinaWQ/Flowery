@@ -1,0 +1,62 @@
+
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-2xl font-bold">Статистика магазину</h1>
+        <p class="text-gray-500 mt-1">
+            Основні показники роботи Flowery
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow p-6">
+            <p class="text-gray-500 text-sm">Усього замовлень</p>
+            <p class="text-3xl font-bold mt-2">{{ total_orders }}</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6">
+            <p class="text-gray-500 text-sm">Виручка</p>
+            <p class="text-3xl font-bold mt-2">
+                {{ "%.2f"|format(revenue) }} грн
+            </p>
+        </div>
+    </div>
+
+    <section class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-bold mb-4">
+            Топ-3 найпопулярніших букетів
+        </h2>
+
+        {% if top_products %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-3 pr-4">Назва товару</th>
+                            <th class="py-3">Продано одиниць</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in top_products %}
+                            <tr class="border-b">
+                                <td class="py-3 pr-4">
+                                    {{ product.product_name }}
+                                </td>
+                                <td class="py-3">
+                                    {{ product.sold }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-gray-500">
+                Поки що немає даних про продажі.
+            </p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

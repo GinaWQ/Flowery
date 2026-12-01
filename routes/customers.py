@@ -70,29 +70,52 @@ def customers_list():
     db = get_db()
     query = (request.args.get('q') or '').strip()
 
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except (TypeError, ValueError):
+        page = 1
+
+    per_page = 10
+
     if query:
         like = f'%{query}%'
-        customers = db.execute(
-            """
-            SELECT * FROM customers
+        where = """
             WHERE full_name LIKE ?
                OR phone LIKE ?
                OR COALESCE(email, '') LIKE ?
-            ORDER BY id DESC
-            """,
-            (like, like, like)
-        ).fetchall()
+        """
+        params = (like, like, like)
     else:
-        customers = db.execute(
-            'SELECT * FROM customers ORDER BY id DESC'
-        ).fetchall()
+        where = ''
+        params = ()
+
+    total = db.execute(
+        f'SELECT COUNT(*) FROM customers {where}',
+        params
+    ).fetchone()[0]
+
+    total_pages = max(1, (total + per_page - 1) // per_page)
+    page = min(page, total_pages)
+    offset = (page - 1) * per_page
+
+    customers = db.execute(
+        f"""
+        SELECT * FROM customers
+        {where}
+        ORDER BY id DESC
+        LIMIT ? OFFSET ?
+        """,
+        (*params, per_page, offset)
+    ).fetchall()
 
     return render_template(
         'admin/customers.html',
         customers=customers,
-        query=query
+        query=query,
+        page=page,
+        total_pages=total_pages,
+        total=total
     )
-
 
 @customers_bp.route('/add', methods=['POST'])
 @admin_required
