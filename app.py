@@ -60,13 +60,20 @@ def handle_error(err):
     if is_api:
         return jsonify({'error': 'Внутрішня помилка сервера', 'status': 500}), 500
     return 'Внутрішня помилка сервера', 500
-
+def get_rating_stats():
+    return get_db().execute(
+        'SELECT ROUND(AVG(rating), 1) AS avg_rating, COUNT(*) AS total '
+        'FROM feedback WHERE is_published = 1'
+    ).fetchone()
 
 @app.route('/')
 def index():
-    return render_template('index.html', popular=get_popular(3))
-
-
+    return render_template(
+        'index.html',
+        popular=get_popular(3),
+        rating=get_rating_stats(),
+    )
+    
 @app.route('/about')
 def about():
     return render_template('about.html')

@@ -23,7 +23,10 @@
               class="border rounded-lg px-3 py-2" required>{{ values.get('message', '') }}</textarea>
     <button class="bg-brand text-white font-semibold py-2 rounded-full">Надіслати</button>
 </form>
-
+{% if stats['total'] %}
+<p class="text-lg mb-4">⭐ Середня оцінка: <strong>{{stats['avg_rating'] }}</strong>
+    з 5 (відгуків: {{ stats['total'] }})</p>
+{% endif %}
 <h2 class="mt-12 text-2xl font-bold">Що кажуть клієнти</h2>
 <div class="mt-4 grid gap-4 sm:grid-cols-2">
     {% for r in reviews %}
