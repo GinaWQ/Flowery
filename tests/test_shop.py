@@ -138,10 +138,6 @@ class ShopTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/admin/login', response.headers['Location'])
 
-
-if __name__ == '__main__':
-    unittest.main()
-
     def test_catalog_sorting_and_checkout_note_and_csv_export(self):
         resp_asc = self.client.get('/catalog?sort=price_asc')
         self.assertEqual(resp_asc.status_code, 200)
@@ -197,3 +193,7 @@ if __name__ == '__main__':
         csv_text = csv_resp.get_data().decode('utf-8-sig')
         self.assertIn('????? ????????', csv_text)
         self.assertIn("'=?????? ???????? ? ???????????", csv_text)
+
+
+if __name__ == '__main__':
+    unittest.main()
