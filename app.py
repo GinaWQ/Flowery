@@ -120,6 +120,11 @@ os.makedirs(os.path.dirname(app.config['DATABASE']), exist_ok=True)
 with app.app_context():
     init_db()
 
+@app.route('/api/<path:unknown>')
+def api_not_found(unknown):
+    """Неіснуюча адреса API повертає JSON 404, а не HTML."""
+    return jsonify({'error': f'Адреса /api/{unknown} не знайдена', 'status': 404}), 404
+
 if __name__ == '__main__':
     # Debug вимкнений за замовчуванням; вмикається лише FLASK_DEBUG=1
     app.run(host='0.0.0.0', port=5000,

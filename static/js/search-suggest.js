@@ -18,8 +18,9 @@ searchInput.addEventListener('input', () => {
     }
 
     const matches = allProducts
-        .filter((p) => p.name.toLowerCase().includes(q))
-        .slice(0, 5);
+    .filter((p) => p.name.toLowerCase().includes(q)
+                || (p.description || '').toLowerCase().includes(q))
+    .slice(0, 5);
 
     matches.forEach((p) => {
         const li = document.createElement('li');
