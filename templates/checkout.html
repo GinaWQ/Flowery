@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Оформлення замовлення{% endblock %}
 {% block content %}
 <h1 class="text-3xl font-bold text-brand-dark">Оформлення замовлення</h1>
@@ -8,7 +8,8 @@
 {% endfor %}
 
 <div class="mt-6 grid gap-8 lg:grid-cols-2">
-    <form method="post" class="grid content-start gap-4 rounded-2xl bg-white p-6 shadow">
+    <form method="post" onsubmit="this.querySelector('button').disabled=true"
+          class="grid content-start gap-4 rounded-2xl bg-white p-6 shadow">
         <label class="grid gap-1">
             <span class="font-medium">Ім’я та прізвище</span>
             <input name="name" value="{{ values.name }}" maxlength="100" required
@@ -17,7 +18,9 @@
         <label class="grid gap-1">
             <span class="font-medium">Телефон</span>
             <input name="phone" type="tel" value="{{ values.phone }}" maxlength="30" required
+                   placeholder="+38 050 123 45 67"
                    class="rounded-lg border px-3 py-2">
+            <span class="text-xs text-gray-500">Формат: +38 050 123 45 67</span>
         </label>
         <label class="grid gap-1">
             <span class="font-medium">Email (необов’язково)</span>
@@ -29,7 +32,15 @@
             <textarea name="address" rows="3" maxlength="250" required
                       class="rounded-lg border px-3 py-2">{{ values.address }}</textarea>
         </label>
-        <button class="rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark">
+        <label class="grid gap-1">
+            <span class="font-medium">Побажання до букета / листівка (необов’язково)</span>
+            <textarea id="note" name="note" rows="2" maxlength="300"
+                      placeholder="Наприклад: підписати листівку або доставити до 14:00"
+                      class="rounded-lg border px-3 py-2">{{ values.note }}</textarea>
+            <span class="text-xs text-gray-500">До 300 символів</span>
+        </label>
+        <button type="submit"
+                class="rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
             Підтвердити замовлення
         </button>
     </form>

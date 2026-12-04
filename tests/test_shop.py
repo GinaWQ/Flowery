@@ -138,6 +138,62 @@ class ShopTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/admin/login', response.headers['Location'])
 
+    def test_catalog_sorting_and_checkout_note_and_csv_export(self):
+        resp_asc = self.client.get('/catalog?sort=price_asc')
+        self.assertEqual(resp_asc.status_code, 200)
+        html_asc = resp_asc.get_data(as_text=True)
+        self.assertLess(
+            html_asc.index('\u0421\u043e\u043d\u044f\u0447\u043d\u0438\u0439 \u043d\u0430\u0441\u0442\u0440\u0456\u0439'),
+            html_asc.index('\u0427\u0435\u0440\u0432\u043e\u043d\u0430 \u043a\u043b\u0430\u0441\u0438\u043a\u0430'),
+        )
+
+        resp_desc = self.client.get('/catalog?sort=price_desc')
+        self.assertEqual(resp_desc.status_code, 200)
+        html_desc = resp_desc.get_data(as_text=True)
+        self.assertLess(
+            html_desc.index('\u0427\u0435\u0440\u0432\u043e\u043d\u0430 \u043a\u043b\u0430\u0441\u0438\u043a\u0430'),
+            html_desc.index('\u0421\u043e\u043d\u044f\u0447\u043d\u0438\u0439 \u043d\u0430\u0441\u0442\u0440\u0456\u0439'),
+        )
+
+        with app.app_context():
+            product = get_db().execute(
+                'SELECT id FROM products WHERE is_active = 1 ORDER BY id LIMIT 1'
+            ).fetchone()
+
+        self.client.post(f"/cart/add/{product['id']}", data={'quantity': '1'})
+        checkout_resp = self.client.post(
+            '/checkout',
+            data={
+                'name': '\u041e\u043b\u0435\u043d\u0430 \u041a\u0432\u0456\u0442\u043a\u043e\u0432\u0430',
+                'phone': '+380501234567',
+                'email': 'olena@example.com',
+                'address': '\u043c. \u041a\u0438\u0457\u0432, \u0432\u0443\u043b. \u041a\u0432\u0456\u0442\u043a\u043e\u0432\u0430, 10',
+                'note': '=\u0414\u043e\u0434\u0430\u0442\u0438 \u043b\u0438\u0441\u0442\u0456\u0432\u043a\u0443 \u0437 \u043f\u0440\u0438\u0432\u0456\u0442\u0430\u043d\u043d\u044f\u043c',
+            },
+        )
+        self.assertEqual(checkout_resp.status_code, 200)
+
+        with app.app_context():
+            order = get_db().execute(
+                'SELECT id, note FROM orders ORDER BY id DESC LIMIT 1'
+            ).fetchone()
+            self.assertEqual(order['note'], '=\u0414\u043e\u0434\u0430\u0442\u0438 \u043b\u0438\u0441\u0442\u0456\u0432\u043a\u0443 \u0437 \u043f\u0440\u0438\u0432\u0456\u0442\u0430\u043d\u043d\u044f\u043c')
+
+        self.client.post(
+            '/admin/login',
+            data={'password': 'test-only-password'},
+        )
+        detail_resp = self.client.get(f"/admin/orders/{order['id']}")
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertIn('=\u0414\u043e\u0434\u0430\u0442\u0438 \u043b\u0438\u0441\u0442\u0456\u0432\u043a\u0443 \u0437 \u043f\u0440\u0438\u0432\u0456\u0442\u0430\u043d\u043d\u044f\u043c', detail_resp.get_data(as_text=True))
+
+        csv_resp = self.client.get('/admin/orders/export.csv')
+        self.assertEqual(csv_resp.status_code, 200)
+        self.assertIn('text/csv', csv_resp.headers.get('Content-Type', ''))
+        csv_text = csv_resp.get_data().decode('utf-8-sig')
+        self.assertIn('\u041e\u043b\u0435\u043d\u0430 \u041a\u0432\u0456\u0442\u043a\u043e\u0432\u0430', csv_text)
+        self.assertIn("'=\u0414\u043e\u0434\u0430\u0442\u0438 \u043b\u0438\u0441\u0442\u0456\u0432\u043a\u0443 \u0437 \u043f\u0440\u0438\u0432\u0456\u0442\u0430\u043d\u043d\u044f\u043c", csv_text)
+
 
 if __name__ == '__main__':
     unittest.main()
