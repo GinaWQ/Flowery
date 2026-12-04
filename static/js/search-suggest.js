@@ -12,26 +12,37 @@ fetch('/api/v1/products')
 searchInput.addEventListener('input', () => {
     const q = searchInput.value.trim().toLowerCase();
     suggestBox.innerHTML = '';
-    if (q.length < 2) {
-        searchInput.setAttribute('aria-expanded', 'false');
-        return;
-    }
+   if (q.length < 2) {
+    suggestBox.classList.add('hidden');
+    searchInput.setAttribute('aria-expanded', 'false');
+    return;
+   }
 
     const matches = allProducts
-        .filter((p) => (p.name || '').toLowerCase().includes(q)
-            || (p.description || '').toLowerCase().includes(q))
-        .slice(0, 5);
+    .filter((p) => (p.name || '').toLowerCase().includes(q)
+        || (p.description || '').toLowerCase().includes(q))
+    .slice(0, 5);
 
-    matches.forEach((p) => {
-        const li = document.createElement('li');
-        li.className = 'px-3 py-2 hover:bg-pink-50 cursor-pointer';
-        li.setAttribute('role', 'option');
-        li.textContent = `${p.emoji} ${p.name}`;   // textContent, а не innerHTML
-        li.addEventListener('click', () => {
-            searchInput.value = p.name;
-            suggestBox.innerHTML = '';
-        });
-        suggestBox.appendChild(li);
+if (matches.length === 0) {
+    suggestBox.classList.add('hidden');
+    searchInput.setAttribute('aria-expanded', 'false');
+    return;
+}
+
+suggestBox.classList.remove('hidden');
+
+matches.forEach((p) => {
+    const li = document.createElement('li');
+    li.className = 'px-3 py-2 hover:bg-pink-50 cursor-pointer';
+    li.setAttribute('role', 'option');
+    li.textContent = `${p.emoji || ''} ${p.name || ''}`.trim();
+    li.addEventListener('click', () => {
+        searchInput.value = p.name || '';
+        suggestBox.innerHTML = '';
+        suggestBox.classList.add('hidden');
+        searchInput.setAttribute('aria-expanded', 'false');
     });
-    searchInput.setAttribute('aria-expanded', String(matches.length > 0));
+    suggestBox.appendChild(li);
 });
+
+searchInput.setAttribute('aria-expanded', 'true');
