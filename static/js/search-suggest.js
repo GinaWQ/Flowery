@@ -46,3 +46,4 @@ matches.forEach((p) => {
 });
 
 searchInput.setAttribute('aria-expanded', 'true');
+});
