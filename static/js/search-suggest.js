@@ -6,7 +6,7 @@ let allProducts = [];
 // Один запит до API при завантаженні сторінки
 fetch('/api/v1/products')
     .then((r) => r.json())
-    .then((data) => { allProducts = data.products; })
+    .then((data) => { allProducts = Array.isArray(data) ? data : (data.products || []); })
     .catch(() => { /* без підказок пошук працює через кнопку */ });
 
 searchInput.addEventListener('input', () => {
@@ -18,9 +18,9 @@ searchInput.addEventListener('input', () => {
     }
 
     const matches = allProducts
-    .filter((p) => p.name.toLowerCase().includes(q)
-                || (p.description || '').toLowerCase().includes(q))
-    .slice(0, 5);
+        .filter((p) => (p.name || '').toLowerCase().includes(q)
+            || (p.description || '').toLowerCase().includes(q))
+        .slice(0, 5);
 
     matches.forEach((p) => {
         const li = document.createElement('li');
